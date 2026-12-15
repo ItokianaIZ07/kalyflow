@@ -1,0 +1,12 @@
+{
+  "name": "kalyflow/gargote",
+  "description": "KalyFlow — Système de gestion de gargote (Flight PHP)",
+  "require": {
+    "flight/flight": "^2.0"
+  },
+  "autoload": {
+    "classmap": [
+      "app/"
+    ]
+  }
+}

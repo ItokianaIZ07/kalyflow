@@ -1,0 +1,64 @@
+<?php require_once __DIR__ . '/../partials/helpers.php'; ?>
+<?php
+$user = ui_user($currentUser ?? null);
+$errors = $errors ?? [];
+?>
+<div class="page-header">
+    <div>
+        <p class="eyebrow">Compte personnel</p>
+        <h1>Mon profil</h1>
+        <p class="subtitle">Mettez à jour vos coordonnées ou modifiez votre mot de passe.</p>
+    </div>
+</div>
+
+<div class="grid grid-2">
+    <div class="card">
+        <div class="card-header"><h2>Informations personnelles</h2></div>
+        <form class="card-body" action="/profile" method="post">
+            <?php if (isset($errors['profile'])): ?><p class="field-error mb-2"><?= e($errors['profile']) ?></p><?php endif; ?>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="first_name">Prénom <span class="req">*</span></label>
+                    <input id="first_name" name="first_name" required value="<?= e($user['first_name'] ?? '') ?>">
+                </div>
+                <div class="field">
+                    <label for="last_name">Nom <span class="req">*</span></label>
+                    <input id="last_name" name="last_name" required value="<?= e($user['last_name'] ?? '') ?>">
+                </div>
+            </div>
+            <div class="field">
+                <label for="email">Adresse e-mail <span class="req">*</span></label>
+                <input id="email" type="email" name="email" required value="<?= e($user['email'] ?? '') ?>">
+            </div>
+            <div class="field">
+                <label for="phone">Téléphone</label>
+                <input id="phone" name="phone" value="<?= e($user['phone'] ?? '') ?>">
+            </div>
+            <div class="field">
+                <label for="current_password_profile">Mot de passe actuel (vérification requise) <span class="req">*</span></label>
+                <input id="current_password_profile" type="password" name="current_password_profile" required>
+            </div>
+            <button type="submit" class="btn btn-primary"><?= ui_icon('check', 'icon-sm') ?> Enregistrer le profil</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h2>Changer le mot de passe</h2></div>
+        <form class="card-body" action="/profile/password" method="post">
+            <div class="field">
+                <label for="current_password">Mot de passe actuel <span class="req">*</span></label>
+                <input id="current_password" type="password" name="current_password" required>
+            </div>
+            <div class="field">
+                <label for="new_password">Nouveau mot de passe <span class="req">*</span></label>
+                <input id="new_password" type="password" name="new_password" minlength="8" required data-password-meter="#pw-profile-meter">
+                <div class="password-meter" aria-hidden="true"><span id="pw-profile-meter"></span></div>
+            </div>
+            <div class="field">
+                <label for="new_password_confirmation">Confirmer le nouveau mot de passe <span class="req">*</span></label>
+                <input id="new_password_confirmation" type="password" name="new_password_confirmation" minlength="8" required>
+            </div>
+            <button type="submit" class="btn btn-secondary"><?= ui_icon('lock', 'icon-sm') ?> Modifier le mot de passe</button>
+        </form>
+    </div>
+</div>
