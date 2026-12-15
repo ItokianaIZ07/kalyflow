@@ -204,7 +204,7 @@ class OrderModel
                  VALUES (:order_id, :product_id, :quantity, :unit_price, :subtotal, :prep_note)"
             );
             $stockUpdate = $this->db->prepare(
-                "UPDATE " . TableNames::PRODUCT . " SET stock_qty = GREATEST(0, stock_qty - :qty) WHERE id = :id"
+                "UPDATE " . TableNames::PRODUCT . " SET stock_qty = MAX(0, stock_qty - :qty) WHERE id = :id"
             );
 
             foreach ($preparedLines as $pl) {
@@ -371,12 +371,12 @@ class OrderModel
     public function getDashboardStats(int $days = 7): array
     {
         $todayOrders = (int) $this->db->query(
-            "SELECT COUNT(*) FROM " . TableNames::ORDER . " WHERE DATE(created_at) = CURDATE() AND deleted_at IS NULL"
+            "SELECT COUNT(*) FROM " . TableNames::ORDER . " WHERE DATE(created_at) = DATE('now', 'localtime') AND deleted_at IS NULL"
         )->fetchColumn();
 
         $todayRevenue = (float) $this->db->query(
             "SELECT COALESCE(SUM(total_amount), 0) FROM " . TableNames::ORDER . "
-             WHERE DATE(created_at) = CURDATE() AND status IN ('SERVIE', 'PAYEE') AND deleted_at IS NULL"
+             WHERE DATE(created_at) = DATE('now', 'localtime') AND status IN ('SERVIE', 'PAYEE') AND deleted_at IS NULL"
         )->fetchColumn();
 
         $activeOrders = (int) $this->db->query(
@@ -393,13 +393,13 @@ class OrderModel
         $stmt = $this->db->prepare(
             "SELECT DATE(created_at) AS day, COALESCE(SUM(total_amount), 0) AS revenue, COUNT(*) AS orders_count
              FROM " . TableNames::ORDER . "
-             WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL :days DAY)
+             WHERE DATE(created_at) >= DATE('now', 'localtime', :days_offset)
                AND status <> 'ANNULEE'
                AND deleted_at IS NULL
              GROUP BY DATE(created_at)
              ORDER BY day ASC"
         );
-        $stmt->execute([':days' => max(1, $days - 1)]);
+        $stmt->execute([':days_offset' => '-' . max(1, $days - 1) . ' days']);
         $dailyRows = $stmt->fetchAll() ?: [];
 
         // Top plats commandés

@@ -20,7 +20,8 @@ class DashboardController
 
     public function index(array $currentUser): void
     {
-        $days = in_array((int) ($_GET['days'] ?? 7), [7, 14, 30], true) ? (int) $_GET['days'] : 7;
+        $requestedDays = (int) ($_GET['days'] ?? 7);
+        $days = in_array($requestedDays, [7, 14, 30], true) ? $requestedDays : 7;
         $stats = (new OrderModel($this->db))->getDashboardStats($days);
 
         render_page('dashboard/index.php', [
