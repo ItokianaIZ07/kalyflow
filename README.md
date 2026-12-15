@@ -1,33 +1,41 @@
-# KalyFlow — Gestion de Gargote (Flight PHP)
+# Flight PHP Skeleton App
 
-Application web de gestion de gargote (salle, cuisine, carte des plats, tables, clients, commandes et pilotage) construite avec **Flight PHP v2**, architecture MVC légère, base MySQL/MariaDB et thème clair en nuances de blancs.
+## Installation et lancement du projet UEMS
 
-## Rôles & Permissions
+Effectuez les commandes suivantes depuis la racine du projet.
 
-| Rôle | Accès principal |
-| :--- | :--- |
-| **Visiteur** | Lecture publique de l'accueil (`/`), de la carte (`/menu`) et du plan des tables (`/tables`). Toute action protégée (ex. commander un plat) mémorise son intention via `IntendedActionService`, redirige vers `/login`, puis reprend l'action après connexion. |
-| **Utilisateur** | Tableau de bord, prise et suivi des commandes (`/orders`), gestion des fiches clients (`/customers`), profil personnel (`/profile`). |
-| **Gestionnaire** | Tous les droits Utilisateur + gestion des plats (`/catalog/*`), catégories (`/categories`), tables (`/tables/*`), suppression logique des commandes et clients. |
-| **Administrateur** | Tous les droits + gestion des comptes et rôles (`/admin/users`), corbeille / restauration / suppression définitive (`/admin/trash`), journal d'audit (`/admin/audit`). |
+### Prérequis
 
-## Installation rapide
+- PHP avec les extensions PDO et PDO SQLite activées
+- Composer
 
-1. Installer les dépendances PHP :
-   ```bash
-   composer install
-   ```
-2. Importer le schéma et les données de démonstration :
-   ```bash
-   mysql -u root -p < database/schema.sql
-   ```
-3. Configurer la connexion base de données dans `app/config/config.php` (copié depuis `app/config/config_sample.php`).
-4. Lancer le serveur local sur le dossier `public/` :
-   ```bash
-   php -S localhost:8000 -t public
-   ```
+### Installer les dépendances
 
-## Comptes de démonstration (mot de passe : `password123`)
+```powershell
+composer install
+```
+
+### Initialiser la base SQLite
+
+Exécutez les deux scripts dans cet ordre. Ils utilisent la base `database/data.sqlite`; cette étape est à effectuer une seule fois sur une base vierge:
+
+```powershell
+    sqlite3 database/data.sqlite
+```
+
+- Puis coller le contenu du fichier: `schema.sql` puis `seed.sql`
+
+### Démarrer l’application
+
+```powershell
+php -S localhost:8000 -t public
+```
+
+Ouvrez ensuite [http://localhost:8000](http://localhost:8000).
+
+## Comptes de démonstration
+
+Ces comptes sont destinés au développement et aux démonstrations locales. Le mot de passe est `password123` pour chacun d'eux.
 
 - **Administrateur** : `admin@kalyflow.mg`
 - **Gestionnaire** : `gestion@kalyflow.mg`
