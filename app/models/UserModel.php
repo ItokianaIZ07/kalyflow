@@ -19,7 +19,8 @@ class UserModel
     private function baseSelect(): string
     {
         return "SELECT u.id, u.username, u.email, u.first_name, u.last_name, u.phone,
-                       u.id_role, r.label AS role_label, u.is_active, u.created_at
+                       u.id_role, r.label AS role_label, u.is_active, u.email_verified_at,
+                       u.pending_email, u.created_at
                 FROM " . TableNames::USER . " u
                 INNER JOIN " . TableNames::ROLE . " r ON r.id = u.id_role";
     }
@@ -85,9 +86,11 @@ class UserModel
         try {
             $stmt = $this->db->prepare(
                 "INSERT INTO " . TableNames::USER . "
-                    (username, email, password, first_name, last_name, phone, id_role, is_active)
+                    (username, email, password, first_name, last_name, phone, id_role, is_active,
+                     email_verified_at)
                  VALUES
-                    (:username, :email, :password, :first_name, :last_name, :phone, :id_role, :is_active)"
+                    (:username, :email, :password, :first_name, :last_name, :phone, :id_role, :is_active,
+                     NULL)"
             );
             $stmt->execute([
                 ':username'   => trim($username),
@@ -146,20 +149,128 @@ class UserModel
 
     public function updateProfile(int $userId, string $email, string $firstName, string $lastName, ?string $phone): bool
     {
-        if ($this->existsByEmail($email, $userId)) {
+        $current = $this->getById($userId);
+        if (!$current) {
             return false;
         }
         $stmt = $this->db->prepare(
             "UPDATE " . TableNames::USER . "
-             SET email = :email, first_name = :first_name, last_name = :last_name, phone = :phone
+             SET first_name = :first_name, last_name = :last_name, phone = :phone
              WHERE id = :id"
         );
-        return $stmt->execute([
-            ':email'      => trim($email),
+        $ok = $stmt->execute([
             ':first_name' => trim($firstName),
             ':last_name'  => trim($lastName),
             ':phone'      => ($phone !== null && trim($phone) !== '') ? trim($phone) : null,
             ':id'         => $userId,
+        ]);
+        if (!$ok) {
+            return false;
+        }
+        return true;
+    }
+
+    public function createEmailVerificationToken(int $userId): ?string
+    {
+        $token = bin2hex(random_bytes(32));
+        $expires = date('Y-m-d H:i:s', time() + 3600);
+        $stmt = $this->db->prepare(
+            "UPDATE " . TableNames::USER . "
+             SET email_verification_token = :token,
+                 email_verification_expires_at = :expires
+             WHERE id = :id"
+        );
+        $ok = $stmt->execute([
+            ':token'   => hash('sha256', $token),
+            ':expires' => $expires,
+            ':id'      => $userId,
+        ]);
+        return $ok ? $token : null;
+    }
+
+    public function resendEmailVerification(int $userId): ?string
+    {
+        $stmt = $this->db->prepare(
+            "SELECT email_verified_at FROM " . TableNames::USER . " WHERE id = :id LIMIT 1"
+        );
+        $stmt->execute([':id' => $userId]);
+        $verifiedAt = $stmt->fetchColumn();
+        if ($verifiedAt !== false && $verifiedAt !== null) {
+            return null;
+        }
+        return $this->createEmailVerificationToken($userId);
+    }
+
+    public function verifyEmailToken(string $token): bool
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE " . TableNames::USER . "
+             SET email_verified_at = :now,
+                 email_verification_token = NULL,
+                 email_verification_expires_at = NULL
+             WHERE email_verification_token = :token
+               AND email_verification_expires_at >= :now
+               AND email_verified_at IS NULL"
+        );
+        $ok = $stmt->execute([
+            ':token' => hash('sha256', $token),
+            ':now'   => date('Y-m-d H:i:s'),
+        ]);
+        return $ok && $stmt->rowCount() === 1;
+    }
+
+    public function requestEmailChange(int $userId, string $email): ?string
+    {
+        $email = trim($email);
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $this->existsByEmail($email, $userId)) {
+            return null;
+        }
+        $token = bin2hex(random_bytes(32));
+        $stmt = $this->db->prepare(
+            "UPDATE " . TableNames::USER . "
+             SET pending_email = :email,
+                 pending_email_verification_token = :token,
+                 pending_email_expires_at = :expires
+             WHERE id = :id"
+        );
+        $ok = $stmt->execute([
+            ':email'   => $email,
+            ':token'   => hash('sha256', $token),
+            ':expires' => date('Y-m-d H:i:s', time() + 3600),
+            ':id'      => $userId,
+        ]);
+        return $ok ? $token : null;
+    }
+
+    public function confirmPendingEmail(string $token): bool
+    {
+        $stmt = $this->db->prepare(
+            "SELECT id, pending_email FROM " . TableNames::USER . "
+             WHERE pending_email_verification_token = :token
+               AND pending_email_expires_at >= :now
+               AND pending_email IS NOT NULL LIMIT 1"
+        );
+        $stmt->execute([
+            ':token' => hash('sha256', $token),
+            ':now'   => date('Y-m-d H:i:s'),
+        ]);
+        $user = $stmt->fetch();
+        if (!$user || $this->existsByEmail((string) $user['pending_email'], (int) $user['id'])) {
+            return false;
+        }
+        $update = $this->db->prepare(
+            "UPDATE " . TableNames::USER . "
+             SET email = :email,
+                 pending_email = NULL,
+                 pending_email_verification_token = NULL,
+                 pending_email_expires_at = NULL,
+                 email_verified_at = :now
+             WHERE id = :id"
+        );
+        return $update->execute([
+            ':email' => (string) $user['pending_email'],
+            ':now'   => date('Y-m-d H:i:s'),
+            ':id'    => (int) $user['id'],
         ]);
     }
 

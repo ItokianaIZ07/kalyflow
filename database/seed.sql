@@ -8,10 +8,10 @@ INSERT INTO roles (id, label, description) VALUES
 (3, 'GESTIONNAIRE', 'Responsable de la carte, des tables, des stocks et des ventes'),
 (4, 'ADMINISTRATEUR', 'Administration complète des comptes, corbeille et audit');
 
-INSERT INTO users (id, username, email, password, first_name, last_name, phone, id_role, is_active) VALUES
-(1, 'admin', 'admin@kalyflow.mg', '$2y$12$vsTIE7UdZyI1HpsBm70Nu.WGSln5Y.uLi73UWMzR/ysZo1Dj8Kk9m', 'Hery', 'Randria', '034 12 345 67', 4, 1),
-(2, 'gestionnaire', 'gestion@kalyflow.mg', '$2y$12$vsTIE7UdZyI1HpsBm70Nu.WGSln5Y.uLi73UWMzR/ysZo1Dj8Kk9m', 'Fara', 'Rakotomalala', '032 45 678 90', 3, 1),
-(3, 'serveur', 'serveur@kalyflow.mg', '$2y$12$vsTIE7UdZyI1HpsBm70Nu.WGSln5Y.uLi73UWMzR/ysZo1Dj8Kk9m', 'Tiana', 'Rasoa', '033 98 765 43', 2, 1);
+INSERT INTO users (id, username, email, password, first_name, last_name, phone, id_role, is_active, email_verified_at) VALUES
+(1, 'admin', 'admin@kalyflow.mg', '$2y$12$vsTIE7UdZyI1HpsBm70Nu.WGSln5Y.uLi73UWMzR/ysZo1Dj8Kk9m', 'Hery', 'Randria', '034 12 345 67', 4, 1, CURRENT_TIMESTAMP),
+(2, 'gestionnaire', 'gestion@kalyflow.mg', '$2y$12$vsTIE7UdZyI1HpsBm70Nu.WGSln5Y.uLi73UWMzR/ysZo1Dj8Kk9m', 'Fara', 'Rakotomalala', '032 45 678 90', 3, 1, CURRENT_TIMESTAMP),
+(3, 'serveur', 'serveur@kalyflow.mg', '$2y$12$vsTIE7UdZyI1HpsBm70Nu.WGSln5Y.uLi73UWMzR/ysZo1Dj8Kk9m', 'Tiana', 'Rasoa', '033 98 765 43', 2, 1, CURRENT_TIMESTAMP);
 
 INSERT INTO customers (id, name, nickname, phone, notes) VALUES
 (1, 'Client de passage', 'Passage', NULL, 'Client sans fiche nominative'),

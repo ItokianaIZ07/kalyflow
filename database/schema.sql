@@ -38,6 +38,12 @@ CREATE TABLE users (
     reset_expires_at DATETIME NULL,
     reset_request_count INTEGER NOT NULL DEFAULT 0,
     reset_requested_at DATETIME NULL,
+    email_verified_at DATETIME NULL,
+    email_verification_token TEXT NULL,
+    email_verification_expires_at DATETIME NULL,
+    pending_email TEXT NULL,
+    pending_email_verification_token TEXT NULL,
+    pending_email_expires_at DATETIME NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_role) REFERENCES roles(id)
 );

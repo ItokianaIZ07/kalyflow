@@ -138,6 +138,10 @@ class AuthController
         if ($createdUser) {
             session_regenerate_id(true);
             $_SESSION['user'] = $createdUser;
+            $verificationToken = $model->createEmailVerificationToken($userId);
+            if ($verificationToken !== null) {
+                $_SESSION['demo_email_verification_link'] = '/verify-email?token=' . urlencode($verificationToken);
+            }
             (new AuditLogModel($this->db))->log($userId, 'REGISTER', 'user', $userId, 'Inscription et connexion automatique');
             $_SESSION['flash_success'] = 'Bienvenue sur KalyFlow ! Votre compte a été créé.';
             $this->app->redirect(IntendedActionService::consumeRedirectUrl('/dashboard'));
@@ -157,6 +161,42 @@ class AuthController
         $_SESSION = [];
         session_destroy();
         $this->app->redirect('/login');
+    }
+
+    public function verifyEmail(): void
+    {
+        $token = trim((string) ($_GET['token'] ?? ''));
+        $ok = $token !== '' && (new UserModel($this->db))->verifyEmailToken($token);
+        $_SESSION['flash_success'] = $ok
+            ? 'Votre adresse e-mail a été vérifiée.'
+            : 'Lien de vérification invalide ou expiré.';
+        $this->app->redirect($ok ? '/profile' : '/login');
+    }
+
+    public function confirmEmailChange(): void
+    {
+        $token = trim((string) ($_GET['token'] ?? ''));
+        $ok = $token !== '' && (new UserModel($this->db))->confirmPendingEmail($token);
+        $_SESSION['flash_success'] = $ok
+            ? 'La nouvelle adresse e-mail a été confirmée.'
+            : 'Lien de changement d’adresse invalide ou expiré.';
+        $this->app->redirect($ok ? '/profile' : '/login');
+    }
+
+    public function resendEmailVerification(): void
+    {
+        $user = $_SESSION['user'] ?? null;
+        $userId = (int) ($user['id'] ?? 0);
+        $token = $userId > 0
+            ? (new UserModel($this->db))->resendEmailVerification($userId)
+            : null;
+        if ($token !== null) {
+            $_SESSION['demo_email_verification_link'] = '/verify-email?token=' . urlencode($token);
+        }
+        $_SESSION['flash_success'] = $token !== null
+            ? 'Un nouveau lien de vérification a été généré.'
+            : 'Votre adresse e-mail est déjà vérifiée.';
+        $this->app->redirect('/profile');
     }
 
     public function forgotPasswordForm(): void
