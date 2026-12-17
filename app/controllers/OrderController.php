@@ -61,6 +61,7 @@ class OrderController
             'title'       => 'Commande ' . $order['order_number'],
             'currentUser' => $currentUser,
             'order'       => $order,
+            'statusHistory' => (new OrderModel($this->db))->statusHistory($id),
         ]);
     }
 
@@ -222,7 +223,7 @@ class OrderController
             return;
         }
 
-        if (!$model->updateStatus($id, $status)) {
+        if (!$model->updateStatus($id, $status, (string) ($currentUser['role_label'] ?? ''), (int) $currentUser['id'])) {
             $_SESSION['flash_error'] = 'Statut invalide.';
             $this->app->redirect('/orders/' . $id);
             return;

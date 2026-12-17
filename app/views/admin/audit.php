@@ -22,6 +22,7 @@ $filters = $filters ?? [];
             <option value="<?= $k ?>"<?= ($filters['entity'] ?? '') === $k ? ' selected' : '' ?>><?= $lbl ?></option>
         <?php endforeach; ?>
     </select>
+    <input class="catalog-select" type="date" name="date" aria-label="Date" value="<?= e($filters['date'] ?? '') ?>">
     <a class="catalog-reset" href="/admin/audit" data-reset>Réinitialiser</a>
 </form>
 

@@ -30,7 +30,7 @@ class AuditLogModel
         ]);
     }
 
-    public function paginate(string $search = '', string $entityType = '', int $page = 1, int $perPage = 20): array
+    public function paginate(string $search = '', string $entityType = '', string $date = '', int $page = 1, int $perPage = 20): array
     {
         $where = ['1=1'];
         $params = [];
@@ -45,6 +45,10 @@ class AuditLogModel
         if ($entityType !== '') {
             $where[] = "a.entity_type = :etype";
             $params[':etype'] = $entityType;
+        }
+        if ($date !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            $where[] = "DATE(a.created_at) = :date";
+            $params[':date'] = $date;
         }
 
         $whereSql = implode(' AND ', $where);

@@ -308,7 +308,7 @@ class OrderModel
         }
     }
 
-    public function updateStatus(int $orderId, string $status): bool
+    public function updateStatus(int $orderId, string $status, string $role, int $changedBy): bool
     {
         if (!in_array($status, ['EN_COURS', 'SERVIE', 'PAYEE', 'ANNULEE'], true)) {
             return false;
@@ -317,12 +317,53 @@ class OrderModel
         if (!$order) {
             return false;
         }
+        $oldStatus = (string) $order['status'];
+        $role = strtoupper(trim($role));
+        $allowed = match ($oldStatus) {
+            'EN_COURS' => ['SERVIE'],
+            'SERVIE' => in_array($role, ['GESTIONNAIRE', 'ADMINISTRATEUR'], true) ? ['PAYEE', 'ANNULEE'] : [],
+            default => [],
+        };
+        if ($oldStatus === 'EN_COURS' && in_array($role, ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)) {
+            $allowed[] = 'ANNULEE';
+        }
+        if (!in_array($status, $allowed, true) || $status === $oldStatus) {
+            return false;
+        }
 
-        $stmt = $this->db->prepare("UPDATE " . TableNames::ORDER . " SET status = :status WHERE id = :id");
-        $ok = $stmt->execute([':status' => $status, ':id' => $orderId]);
+        try {
+            $this->db->beginTransaction();
+            $stmt = $this->db->prepare("UPDATE " . TableNames::ORDER . " SET status = :status WHERE id = :id");
+            $ok = $stmt->execute([':status' => $status, ':id' => $orderId]);
+            if (!$ok) {
+                $this->db->rollBack();
+                return false;
+            }
+            $history = $this->db->prepare(
+                "INSERT INTO " . TableNames::ORDER_STATUS_HISTORY . "
+                 (order_id, old_status, new_status, changed_by)
+                 VALUES (:order_id, :old_status, :new_status, :changed_by)"
+            );
+            $historyOk = $history->execute([
+                ':order_id'   => $orderId,
+                ':old_status' => $oldStatus,
+                ':new_status' => $status,
+                ':changed_by' => $changedBy,
+            ]);
+            if (!$historyOk) {
+                $this->db->rollBack();
+                return false;
+            }
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            return false;
+        }
 
         // Libère la table si aucune autre commande active n'est rattachée
-        if ($ok && in_array($status, ['PAYEE', 'ANNULEE'], true)) {
+        if (in_array($status, ['PAYEE', 'ANNULEE'], true)) {
             $tid = (int) $order['table_id'];
             $activeStmt = $this->db->prepare(
                 "SELECT COUNT(*) FROM " . TableNames::ORDER . "
@@ -334,7 +375,20 @@ class OrderModel
                     ->execute([':tid' => $tid]);
             }
         }
-        return $ok;
+        return true;
+    }
+
+    public function statusHistory(int $orderId): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT h.*, u.username
+             FROM " . TableNames::ORDER_STATUS_HISTORY . " h
+             LEFT JOIN " . TableNames::USER . " u ON u.id = h.changed_by
+             WHERE h.order_id = :order_id
+             ORDER BY h.changed_at ASC, h.id ASC"
+        );
+        $stmt->execute([':order_id' => $orderId]);
+        return $stmt->fetchAll() ?: [];
     }
 
     public function softDelete(int $id): bool

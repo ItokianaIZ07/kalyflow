@@ -50,6 +50,7 @@ class AuthController
         if ($errors === []) {
             $user = (new UserModel($this->db))->verifyCredentials($email, $password);
             if ($user === null) {
+                (new AuditLogModel($this->db))->log(null, 'LOGIN_FAILED', 'user', null, 'Tentative de connexion échouée');
                 $errors['password'] = 'Identifiant ou mot de passe incorrect.';
             } else {
                 session_regenerate_id(true);
