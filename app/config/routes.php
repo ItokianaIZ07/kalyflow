@@ -308,6 +308,11 @@ $router->group('', function (Router $router) use ($app) {
     // Page 404 dédiée
     // =========================================================================
     $app->map('notFound', function () use ($app) {
+        if (str_starts_with(Flight::request()->url, '/api')) {
+            Reponse::erreur('Route introuvable', 404);
+            return;
+        }
+
         $app->response()->status(404);
         render_page('errors/404.php', ['title' => 'Page introuvable'], 'layouts/auth.php');
     });
