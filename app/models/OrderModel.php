@@ -16,6 +16,26 @@ class OrderModel
         $this->db = $db;
     }
 
+    public function listForApi(): array
+    {
+        $stmt = $this->db->query(
+            "SELECT * FROM " . TableNames::ORDER . " WHERE deleted_at IS NULL ORDER BY id ASC"
+        );
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public function findForApi(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT * FROM " . TableNames::ORDER . " WHERE id = :id AND deleted_at IS NULL LIMIT 1"
+        );
+        $stmt->execute([':id' => $id]);
+        $order = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $order ?: null;
+    }
+
     /**
      * Liste paginée, triée et filtrée côté serveur avec chargement optimisé (sans N+1).
      */
