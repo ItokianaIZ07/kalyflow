@@ -129,7 +129,8 @@ class AdminController
     public function updateUser(int $id, array $currentUser): void
     {
         $model = new UserModel($this->db);
-        if (!$model->getById($id)) {
+        $oldUser = $model->getById($id);
+        if (!$oldUser) {
             $this->app->notFound();
             return;
         }
@@ -152,6 +153,23 @@ class AdminController
         }
 
         (new AuditLogModel($this->db))->log((int) $currentUser['id'], 'UPDATE_USER', 'user', $id, "Compte {$data['username']} modifié");
+        if ((int) $oldUser['id_role'] !== $data['id_role']) {
+            $newRole = (new RoleModel($this->db))->all(false);
+            $newRoleLabel = '#'.$data['id_role'];
+            foreach ($newRole as $role) {
+                if ((int) $role['id'] === $data['id_role']) {
+                    $newRoleLabel = (string) $role['label'];
+                    break;
+                }
+            }
+            (new AuditLogModel($this->db))->log(
+                (int) $currentUser['id'],
+                'CHANGE_ROLE',
+                'user',
+                $id,
+                "Rôle {$oldUser['role_label']} -> {$newRoleLabel}"
+            );
+        }
         $_SESSION['flash_success'] = 'Compte utilisateur mis à jour.';
         $this->app->redirect('/admin/users');
     }
@@ -223,15 +241,16 @@ class AdminController
     {
         $search = trim((string) ($_GET['q'] ?? ''));
         $entityType = trim((string) ($_GET['entity'] ?? ''));
+        $date = trim((string) ($_GET['date'] ?? ''));
         $page = max(1, (int) ($_GET['page'] ?? 1));
 
-        $result = (new AuditLogModel($this->db))->paginate($search, $entityType, $page, 20);
+        $result = (new AuditLogModel($this->db))->paginate($search, $entityType, $date, $page, 20);
 
         render_page('admin/audit.php', [
             'title'       => "Journal d'audit",
             'currentUser' => $currentUser,
             'result'      => $result,
-            'filters'     => ['q' => $search, 'entity' => $entityType],
+            'filters'     => ['q' => $search, 'entity' => $entityType, 'date' => $date],
         ]);
     }
 }

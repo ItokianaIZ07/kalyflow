@@ -1,6 +1,17 @@
 <?php require_once __DIR__ . '/../partials/helpers.php'; ?>
 <?php
 $isManager = ui_is_manager(ui_user($currentUser ?? null));
+$currentRole = strtoupper((string) (ui_user($currentUser ?? null)['role_label'] ?? ''));
+$allowedStatusOptions = match ($order['status']) {
+    'EN_COURS' => array_merge(
+        ['SERVIE' => 'Servie'],
+        in_array($currentRole, ['GESTIONNAIRE', 'ADMINISTRATEUR'], true) ? ['ANNULEE' => 'Annulée'] : []
+    ),
+    'SERVIE' => in_array($currentRole, ['GESTIONNAIRE', 'ADMINISTRATEUR'], true)
+        ? ['PAYEE' => 'Payée (libère la table)', 'ANNULEE' => 'Annulée']
+        : [],
+    default => [],
+};
 ?>
 <div class="page-header">
     <div>
@@ -67,12 +78,16 @@ $isManager = ui_is_manager(ui_user($currentUser ?? null));
                     <div class="field">
                         <label for="status">Changer le statut</label>
                         <select id="status" name="status">
-                            <?php foreach (['EN_COURS' => 'En cours', 'SERVIE' => 'Servie', 'PAYEE' => 'Payée (libère la table)', 'ANNULEE' => 'Annulée'] as $k => $lbl): ?>
-                                <option value="<?= $k ?>"<?= $order['status'] === $k ? ' selected' : '' ?>><?= $lbl ?></option>
-                            <?php endforeach; ?>
+                            <?php if ($allowedStatusOptions === []): ?>
+                                <option value="">Aucune transition autorisée</option>
+                            <?php else: ?>
+                                <?php foreach ($allowedStatusOptions as $k => $lbl): ?>
+                                    <option value="<?= $k ?>"><?= $lbl ?></option>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
                         </select>
                     </div>
-                    <button type="submit" class="btn btn-primary w-full"><?= ui_icon('check', 'icon-sm') ?> Mettre à jour le statut</button>
+                    <button type="submit" class="btn btn-primary w-full"<?= $allowedStatusOptions === [] ? ' disabled' : '' ?>><?= ui_icon('check', 'icon-sm') ?> Mettre à jour le statut</button>
                 </form>
 
                 <?php if ($isManager): ?>
@@ -83,6 +98,26 @@ $isManager = ui_is_manager(ui_user($currentUser ?? null));
                           data-confirm-tone="danger">
                         <button type="submit" class="btn btn-outline-danger w-full">Mettre en corbeille</button>
                     </form>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <div class="card mt-2">
+            <div class="card-header"><h2>Historique des statuts</h2></div>
+            <div class="card-body">
+                <?php if (($statusHistory ?? []) === []): ?>
+                    <p class="text-muted text-sm">Aucun changement enregistré.</p>
+                <?php else: ?>
+                    <ol class="timeline">
+                        <?php foreach ($statusHistory as $history): ?>
+                            <li class="timeline-item">
+                                <strong><?= e($history['old_status']) ?> → <?= e($history['new_status']) ?></strong>
+                                <div class="text-muted text-sm">
+                                    <?= e($history['username'] ?? 'Système') ?> · <?= e(ui_date($history['changed_at'], true)) ?>
+                                </div>
+                            </li>
+                        <?php endforeach; ?>
+                    </ol>
                 <?php endif; ?>
             </div>
         </div>

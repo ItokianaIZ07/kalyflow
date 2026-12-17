@@ -25,8 +25,10 @@ class ProfileController
             'title'       => 'Mon profil',
             'currentUser' => $currentUser,
             'errors'      => $_SESSION['profile_errors'] ?? [],
+            'demoEmailLink' => $_SESSION['demo_email_verification_link'] ?? null,
         ]);
         unset($_SESSION['profile_errors']);
+        unset($_SESSION['demo_email_verification_link']);
     }
 
     public function update(array $currentUser): void
@@ -53,6 +55,11 @@ class ProfileController
             $this->app->redirect('/profile');
             return;
         }
+        if ($email !== (string) $currentUser['email'] && $model->existsByEmail($email, (int) $currentUser['id'])) {
+            $_SESSION['flash_error'] = 'Cette adresse e-mail est déjà utilisée par un autre compte.';
+            $this->app->redirect('/profile');
+            return;
+        }
 
         if (!$model->updateProfile((int) $currentUser['id'], $email, $firstName, $lastName, $phone)) {
             $_SESSION['flash_error'] = 'Cette adresse e-mail est déjà utilisée par un autre compte.';
@@ -60,9 +67,20 @@ class ProfileController
             return;
         }
 
+        if ($email !== (string) $currentUser['email']) {
+            $changeToken = $model->requestEmailChange((int) $currentUser['id'], $email);
+            if ($changeToken !== null) {
+                $_SESSION['demo_email_verification_link'] = '/confirm-email-change?token=' . urlencode($changeToken);
+                $_SESSION['flash_success'] = 'Profil mis à jour. Confirmez la nouvelle adresse e-mail avec le lien affiché.';
+            } else {
+                $_SESSION['flash_error'] = 'La nouvelle adresse e-mail est invalide ou déjà utilisée.';
+            }
+        } else {
+            $_SESSION['flash_success'] = 'Profil mis à jour avec succès.';
+        }
+
         $_SESSION['user'] = $model->getById((int) $currentUser['id']);
         (new AuditLogModel($this->db))->log((int) $currentUser['id'], 'UPDATE_PROFILE', 'user', (int) $currentUser['id'], 'Profil mis à jour');
-        $_SESSION['flash_success'] = 'Profil mis à jour avec succès.';
         $this->app->redirect('/profile');
     }
 

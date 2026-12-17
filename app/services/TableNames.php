@@ -14,4 +14,5 @@ class TableNames
     public const ORDER       = 'orders';
     public const ORDER_LINE  = 'order_lines';
     public const AUDIT_LOG   = 'audit_logs';
+    public const ORDER_STATUS_HISTORY = 'order_status_history';
 }

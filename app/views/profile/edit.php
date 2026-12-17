@@ -2,6 +2,7 @@
 <?php
 $user = ui_user($currentUser ?? null);
 $errors = $errors ?? [];
+$demoEmailLink = $demoEmailLink ?? null;
 ?>
 <div class="page-header">
     <div>
@@ -10,6 +11,37 @@ $errors = $errors ?? [];
         <p class="subtitle">Mettez à jour vos coordonnées ou modifiez votre mot de passe.</p>
     </div>
 </div>
+
+<?php if (empty($user['email_verified_at'])): ?>
+    <div class="callout mb-2">
+        <?= ui_icon('mail', 'icon-sm') ?>
+        <div class="text-sm">
+            <strong>Adresse e-mail non vérifiée.</strong>
+            <form action="/resend-email-verification" method="post" class="mt-1">
+                <button type="submit" class="btn btn-outline-primary btn-sm">Renvoyer le lien de vérification</button>
+            </form>
+        </div>
+    </div>
+<?php endif; ?>
+
+<?php if ($demoEmailLink): ?>
+    <div class="callout mb-2">
+        <?= ui_icon('check-circle', 'icon-sm') ?>
+        <div class="text-sm">
+            <strong>Lien de vérification (mode démo) :</strong><br>
+            <a class="link" href="<?= e($demoEmailLink) ?>">Confirmer l’adresse e-mail →</a>
+        </div>
+    </div>
+<?php endif; ?>
+
+<?php if (!empty($user['pending_email'])): ?>
+    <div class="callout mb-2">
+        <?= ui_icon('mail', 'icon-sm') ?>
+        <div class="text-sm">
+            Nouvelle adresse en attente de confirmation : <strong><?= e($user['pending_email']) ?></strong>
+        </div>
+    </div>
+<?php endif; ?>
 
 <div class="grid grid-2">
     <div class="card">

@@ -90,6 +90,19 @@ $router->group('', function (Router $router) use ($app) {
         (new AuthController($app, $db))->resetPassword();
     });
 
+    $router->get('/verify-email', function () use ($app, $db) {
+        (new AuthController($app, $db))->verifyEmail();
+    });
+
+    $router->get('/confirm-email-change', function () use ($app, $db) {
+        (new AuthController($app, $db))->confirmEmailChange();
+    });
+
+    $router->post('/resend-email-verification', function () use ($app, $db) {
+        $user = AuthGuard::requireAuth($db);
+        (new AuthController($app, $db))->resendEmailVerification();
+    });
+
     // =========================================================================
     // Tableau de bord & Profil (tout utilisateur connecté)
     // =========================================================================
@@ -118,37 +131,37 @@ $router->group('', function (Router $router) use ($app) {
     // =========================================================================
     $router->group('/orders', function (Router $router) use ($app, $db) {
         $router->get('', function () use ($app, $db) {
-            $user = AuthGuard::requireAuth($db);
+            $user = AuthGuard::requireVerified($db);
             (new OrderController($app, $db))->index($user);
         });
 
         $router->get('/create', function () use ($app, $db) {
-            $user = AuthGuard::requireAuth($db);
+            $user = AuthGuard::requireVerified($db);
             (new OrderController($app, $db))->createForm($user);
         });
 
         $router->post('', function () use ($app, $db) {
-            $user = AuthGuard::requireAuth($db);
+            $user = AuthGuard::requireVerified($db);
             (new OrderController($app, $db))->store($user);
         });
 
         $router->get('/@id:[0-9]+', function (string $id) use ($app, $db) {
-            $user = AuthGuard::requireAuth($db);
+            $user = AuthGuard::requireVerified($db);
             (new OrderController($app, $db))->show((int) $id, $user);
         });
 
         $router->get('/@id:[0-9]+/edit', function (string $id) use ($app, $db) {
-            $user = AuthGuard::requireAuth($db);
+            $user = AuthGuard::requireVerified($db);
             (new OrderController($app, $db))->editForm((int) $id, $user);
         });
 
         $router->post('/@id:[0-9]+/update', function (string $id) use ($app, $db) {
-            $user = AuthGuard::requireAuth($db);
+            $user = AuthGuard::requireVerified($db);
             (new OrderController($app, $db))->update((int) $id, $user);
         });
 
         $router->post('/@id:[0-9]+/status', function (string $id) use ($app, $db) {
-            $user = AuthGuard::requireAuth($db);
+            $user = AuthGuard::requireVerified($db);
             (new OrderController($app, $db))->updateStatus((int) $id, $user);
         });
 
@@ -163,32 +176,32 @@ $router->group('', function (Router $router) use ($app) {
     // =========================================================================
     $router->group('/customers', function (Router $router) use ($app, $db) {
         $router->get('', function () use ($app, $db) {
-            $user = AuthGuard::requireAuth($db);
+            $user = AuthGuard::requireVerified($db);
             (new CustomerController($app, $db))->index($user);
         });
 
         $router->get('/create', function () use ($app, $db) {
-            $user = AuthGuard::requireAuth($db);
+            $user = AuthGuard::requireVerified($db);
             (new CustomerController($app, $db))->createForm($user);
         });
 
         $router->post('', function () use ($app, $db) {
-            $user = AuthGuard::requireAuth($db);
+            $user = AuthGuard::requireVerified($db);
             (new CustomerController($app, $db))->store($user);
         });
 
         $router->get('/@id:[0-9]+', function (string $id) use ($app, $db) {
-            $user = AuthGuard::requireAuth($db);
+            $user = AuthGuard::requireVerified($db);
             (new CustomerController($app, $db))->show((int) $id, $user);
         });
 
         $router->get('/@id:[0-9]+/edit', function (string $id) use ($app, $db) {
-            $user = AuthGuard::requireAuth($db);
+            $user = AuthGuard::requireVerified($db);
             (new CustomerController($app, $db))->editForm((int) $id, $user);
         });
 
         $router->post('/@id:[0-9]+/update', function (string $id) use ($app, $db) {
-            $user = AuthGuard::requireAuth($db);
+            $user = AuthGuard::requireVerified($db);
             (new CustomerController($app, $db))->update((int) $id, $user);
         });
 

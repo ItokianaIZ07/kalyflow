@@ -1,6 +1,6 @@
 # KalyFlow — Gestion de Gargote (Flight PHP)
 
-Application web de gestion de gargote (salle, cuisine, carte des plats, tables, clients, commandes et pilotage) construite avec **Flight PHP v2**, architecture MVC légère, base MySQL/MariaDB et thème clair en nuances de blancs.
+Application web de gestion de gargote (salle, cuisine, carte des plats, tables, clients, commandes et pilotage) construite avec **Flight PHP v2**, architecture MVC légère, base SQLite locale et thème clair en nuances de blancs.
 
 ## Rôles & Permissions
 
@@ -19,7 +19,8 @@ Application web de gestion de gargote (salle, cuisine, carte des plats, tables, 
    ```
 2. Importer le schéma et les données de démonstration :
    ```bash
-   mysql -u root -p < database/schema.sql
+   sqlite3 database/data.sqlite < schema.sql
+   sqlite3 database/data.sqlite < seed.sql
    ```
 3. Configurer la connexion base de données dans `app/config/config.php` (copié depuis `app/config/config_sample.php`).
 4. Lancer le serveur local sur le dossier `public/` :
@@ -32,3 +33,16 @@ Application web de gestion de gargote (salle, cuisine, carte des plats, tables, 
 - **Administrateur** : `admin@kalyflow.mg`
 - **Gestionnaire** : `gestion@kalyflow.mg`
 - **Utilisateur (Serveur)** : `serveur@kalyflow.mg`
+
+## Fonctionnalités de sécurité niveau 3
+
+- Réinitialisation du mot de passe avec jeton aléatoire de 32 octets, expiration d'une heure, stockage haché avec SHA-256 et limite de cinq demandes par 15 minutes.
+- Vérification de l'adresse e-mail après inscription, renvoi du lien en mode démo et confirmation obligatoire avant de remplacer une adresse existante.
+- Journal des actions sensibles, connexion échouée, changement de rôle, suppression logique/définitive et opérations sur les comptes.
+- Journal paginé avec recherche par action/utilisateur, filtre par entité et filtre par date pour les administrateurs.
+- Historique chronologique de chaque changement de statut de commande.
+- Contrôle côté serveur des transitions de statut : `EN_COURS -> SERVIE`, puis encaissement ou annulation réservés aux gestionnaires et administrateurs.
+
+## Mode de vérification des e-mails
+
+En environnement local sans serveur SMTP, les liens sont simulés. L'application les place dans la session et les affiche dans les pages de profil ou de mot de passe oublié. Pour un déploiement réel, remplacer cette génération simulée par un service SMTP ou une API d'e-mail sans modifier les routes de validation.

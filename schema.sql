@@ -5,6 +5,7 @@
 PRAGMA foreign_keys = OFF;
 
 DROP TABLE IF EXISTS audit_logs;
+DROP TABLE IF EXISTS order_status_history;
 DROP TABLE IF EXISTS order_lines;
 DROP TABLE IF EXISTS orders;
 DROP TABLE IF EXISTS products;
@@ -36,6 +37,14 @@ CREATE TABLE users (
     is_active INTEGER NOT NULL DEFAULT 1,
     reset_token TEXT NULL,
     reset_expires_at DATETIME NULL,
+    reset_request_count INTEGER NOT NULL DEFAULT 0,
+    reset_requested_at DATETIME NULL,
+    email_verified_at DATETIME NULL,
+    email_verification_token TEXT NULL,
+    email_verification_expires_at DATETIME NULL,
+    pending_email TEXT NULL,
+    pending_email_verification_token TEXT NULL,
+    pending_email_expires_at DATETIME NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_role) REFERENCES roles(id)
 );
@@ -135,4 +144,15 @@ CREATE TABLE audit_logs (
     details TEXT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE order_status_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id INTEGER NOT NULL,
+    old_status TEXT NOT NULL,
+    new_status TEXT NOT NULL,
+    changed_by INTEGER NULL,
+    changed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+    FOREIGN KEY (changed_by) REFERENCES users(id) ON DELETE SET NULL
 );

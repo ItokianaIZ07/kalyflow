@@ -76,7 +76,7 @@ class AuthGuard
 
     public static function requireManagerOrAdmin(PDO $db): array
     {
-        $user = self::requireAuth($db);
+        $user = self::requireVerified($db);
         if (!Access::isManagerOrAdmin($user)) {
             self::deny();
         }
@@ -85,9 +85,20 @@ class AuthGuard
 
     public static function requireAdmin(PDO $db): array
     {
-        $user = self::requireAuth($db);
+        $user = self::requireVerified($db);
         if (!Access::isAdmin($user)) {
             self::deny();
+        }
+        return $user;
+    }
+
+    public static function requireVerified(PDO $db): array
+    {
+        $user = self::requireAuth($db);
+        if (empty($user['email_verified_at'])) {
+            $_SESSION['flash_error'] = 'Vérifiez votre adresse e-mail avant cette action.';
+            Flight::redirect('/profile');
+            Flight::halt();
         }
         return $user;
     }
