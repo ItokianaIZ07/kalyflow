@@ -96,7 +96,7 @@ class CommandeControllerV1
     private static function lireCorpsJson(): ?array
     {
         $data = json_decode(Flight::request()->getBody(), true);
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
+        if (\json_last_error() !== JSON_ERROR_NONE || !\is_array($data)) {
             return null;
         }
 
