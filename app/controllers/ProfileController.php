@@ -21,14 +21,34 @@ class ProfileController
 
     public function edit(array $currentUser): void
     {
+        $preferences = (new UserModel($this->db))->getPreferences((int) $currentUser['id']);
         render_page('profile/edit.php', [
             'title'       => 'Mon profil',
             'currentUser' => $currentUser,
             'errors'      => $_SESSION['profile_errors'] ?? [],
             'demoEmailLink' => $_SESSION['demo_email_verification_link'] ?? null,
+            'preferences' => $preferences,
         ]);
         unset($_SESSION['profile_errors']);
         unset($_SESSION['demo_email_verification_link']);
+    }
+
+    public function updatePreferences(array $currentUser): void
+    {
+        $language = (string) ($_POST['language'] ?? 'fr');
+        $notifications = isset($_POST['notifications']);
+        if (!(new UserModel($this->db))->savePreferences((int) $currentUser['id'], $language, $notifications)) {
+            $_SESSION['flash_error'] = 'Impossible d\'enregistrer les préférences.';
+            $this->app->redirect('/profile');
+            return;
+        }
+        $_SESSION['preferences'] = [
+            'language' => in_array($language, ['fr', 'mg'], true) ? $language : 'fr',
+            'notifications' => $notifications,
+        ];
+        (new AuditLogModel($this->db))->log((int) $currentUser['id'], 'UPDATE_PREFERENCES', 'user', (int) $currentUser['id'], 'Préférences mises à jour');
+        $_SESSION['flash_success'] = 'Préférences enregistrées.';
+        $this->app->redirect('/profile');
     }
 
     public function update(array $currentUser): void

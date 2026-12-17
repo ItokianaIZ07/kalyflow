@@ -33,6 +33,37 @@ class UserModel
         return $row ?: null;
     }
 
+    public function getPreferences(int $userId): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT user_id, language, notifications
+             FROM user_preferences WHERE user_id = :id LIMIT 1"
+        );
+        $stmt->execute([':id' => $userId]);
+        $row = $stmt->fetch();
+        return $row ?: ['user_id' => $userId, 'language' => 'fr', 'notifications' => 1];
+    }
+
+    public function savePreferences(int $userId, string $language, bool $notifications): bool
+    {
+        if (!in_array($language, ['fr', 'mg'], true)) {
+            $language = 'fr';
+        }
+        $stmt = $this->db->prepare(
+            "INSERT INTO user_preferences (user_id, language, notifications, updated_at)
+             VALUES (:user_id, :language, :notifications, CURRENT_TIMESTAMP)
+             ON CONFLICT(user_id) DO UPDATE SET
+                language = excluded.language,
+                notifications = excluded.notifications,
+                updated_at = CURRENT_TIMESTAMP"
+        );
+        return $stmt->execute([
+            ':user_id' => $userId,
+            ':language' => $language,
+            ':notifications' => $notifications ? 1 : 0,
+        ]);
+    }
+
     public function existsByUsername(string $username, ?int $excludeId = null): bool
     {
         $sql = "SELECT 1 FROM " . TableNames::USER . " WHERE username = :username";

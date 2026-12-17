@@ -14,6 +14,9 @@ $errors = $errors ?? [];
 </div>
 
 <form action="<?= e($action) ?>" method="post" id="order-form">
+    <?php if (!$isEdit): ?>
+        <input type="hidden" name="submission_token" value="<?= e($order['submission_token'] ?? '') ?>">
+    <?php endif; ?>
     <div class="grid grid-main">
         <div class="card">
             <div class="card-header">

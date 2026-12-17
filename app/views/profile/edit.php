@@ -3,12 +3,33 @@
 $user = ui_user($currentUser ?? null);
 $errors = $errors ?? [];
 $demoEmailLink = $demoEmailLink ?? null;
+$preferences = $preferences ?? ['language' => 'fr', 'notifications' => 1];
 ?>
 <div class="page-header">
     <div>
         <p class="eyebrow">Compte personnel</p>
         <h1>Mon profil</h1>
         <p class="subtitle">Mettez à jour vos coordonnées ou modifiez votre mot de passe.</p>
+    </div>
+
+    <div class="card mt-2">
+        <div class="card-header"><h2>Préférences</h2></div>
+        <form class="card-body" action="/profile/preferences" method="post">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="language">Langue</label>
+                    <select id="language" name="language" required>
+                        <option value="fr"<?= ((string) ($preferences['language'] ?? 'fr')) === 'fr' ? ' selected' : '' ?>>Français</option>
+                        <option value="mg"<?= ((string) ($preferences['language'] ?? 'fr')) === 'mg' ? ' selected' : '' ?>>Malagasy</option>
+                    </select>
+                </div>
+                <label class="check-row" for="notifications">
+                    <input id="notifications" type="checkbox" name="notifications"<?= !empty($preferences['notifications']) ? ' checked' : '' ?>>
+                    <span>Activer les notifications</span>
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary mt-2">Enregistrer les préférences</button>
+        </form>
     </div>
 </div>
 

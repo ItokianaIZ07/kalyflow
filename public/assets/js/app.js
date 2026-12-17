@@ -263,4 +263,48 @@
     orderList.addEventListener("input", refreshOrderRecap);
     refreshOrderRecap();
   }
+
+  /* ---------- Connexion hors ligne ---------- */
+  var connectionBanner = $("#connection-banner");
+  var connectionMessage = $("#connection-message");
+  var retryConnection = $("#retry-connection");
+  var offlineForm = null;
+
+  function showConnectionState() {
+    if (!connectionBanner) return;
+    var offline = navigator.onLine === false;
+    connectionBanner.hidden = !offline;
+    if (offline && connectionMessage) {
+      connectionMessage.textContent = "Connexion interrompue. Vos données saisies restent conservées dans le formulaire.";
+    }
+  }
+
+  window.addEventListener("offline", showConnectionState);
+  window.addEventListener("online", function () {
+    if (connectionMessage) connectionMessage.textContent = "Connexion rétablie.";
+    if (connectionBanner) {
+      setTimeout(function () { connectionBanner.hidden = true; }, 1200);
+    }
+  });
+
+  document.addEventListener("submit", function (e) {
+    if (navigator.onLine === false && e.target.method.toLowerCase() === "post") {
+      e.preventDefault();
+      offlineForm = e.target;
+      showConnectionState();
+      if (retryConnection) retryConnection.focus();
+    }
+  }, true);
+
+  if (retryConnection) {
+    retryConnection.addEventListener("click", function () {
+      if (!navigator.onLine) {
+        showConnectionState();
+        if (connectionMessage) connectionMessage.textContent = "Toujours hors ligne. Vérifiez votre réseau puis réessayez.";
+        return;
+      }
+      if (offlineForm) offlineForm.requestSubmit();
+    });
+  }
+  showConnectionState();
 })();

@@ -26,7 +26,8 @@ class OrderModel
         string $date = '',
         string $sort = 'recent',
         int $page = 1,
-        int $perPage = 12
+        int $perPage = 12,
+        bool $late = false
     ): array {
         $where = ['o.deleted_at IS NULL'];
         $params = [];
@@ -51,6 +52,10 @@ class OrderModel
         if ($date !== '') {
             $where[] = "DATE(o.created_at) = :order_date";
             $params[':order_date'] = $date;
+        }
+        if ($late) {
+            $where[] = "o.status IN ('EN_COURS', 'SERVIE')";
+            $where[] = "o.created_at <= DATETIME('now', 'localtime', '-45 minutes')";
         }
 
         $orderBy = match ($sort) {
@@ -490,12 +495,26 @@ class OrderModel
              LIMIT 6"
         )->fetchAll() ?: [];
 
+        $lowStockCount = (int) $this->db->query(
+            "SELECT COUNT(*) FROM " . TableNames::PRODUCT . "
+             WHERE is_deleted = 0 AND stock_qty <= 5"
+        )->fetchColumn();
+
+        $overdueOrders = (int) $this->db->query(
+            "SELECT COUNT(*) FROM " . TableNames::ORDER . "
+             WHERE deleted_at IS NULL
+               AND status IN ('EN_COURS', 'SERVIE')
+               AND created_at <= DATETIME('now', 'localtime', '-45 minutes')"
+        )->fetchColumn();
+
         return [
             'today_orders'    => $todayOrders,
             'today_revenue'   => $todayRevenue,
             'active_orders'   => $activeOrders,
             'occupied_tables' => $occupiedTables,
             'total_tables'    => $totalTables,
+            'low_stock_count' => $lowStockCount,
+            'overdue_orders'  => $overdueOrders,
             'daily_series'    => $dailyRows,
             'top_products'    => $topProducts,
             'by_category'     => $byCategory,
