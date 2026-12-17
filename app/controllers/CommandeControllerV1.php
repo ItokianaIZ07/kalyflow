@@ -32,8 +32,10 @@ class CommandeControllerV1
             return;
         }
 
-        if (!isset($data['user_id'], $data['table_id'], $data['lines']) || !is_array($data['lines']) || $data['lines'] === []) {
-            Reponse::erreur('table_id, user_id et au moins un plat sont obligatoires', 400);
+        $data['user_id'] = $data['user_id'] ?? null;
+        $erreurs = CommandeModel::valider($data);
+        if ($erreurs !== []) {
+            Reponse::erreur(self::messageErreurs($erreurs), 400);
             return;
         }
 
@@ -61,8 +63,9 @@ class CommandeControllerV1
             return;
         }
 
-        if (!isset($data['table_id'], $data['lines']) || !is_array($data['lines']) || $data['lines'] === []) {
-            Reponse::erreur('table_id et au moins un plat sont obligatoires', 400);
+        $erreurs = CommandeModel::valider($data);
+        if ($erreurs !== []) {
+            Reponse::erreur(self::messageErreurs($erreurs), 400);
             return;
         }
 
@@ -98,5 +101,15 @@ class CommandeControllerV1
         }
 
         return $data;
+    }
+
+    private static function messageErreurs(array $erreurs): string
+    {
+        $messages = [];
+        foreach ($erreurs as $champ => $message) {
+            $messages[] = $champ . ' : ' . $message;
+        }
+
+        return implode('; ', $messages);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace app\controllers;
 
 use app\models\AuditLogModel;
+use app\models\CommandeModel;
 use app\models\CustomerModel;
 use app\models\OrderModel;
 use app\models\ProductModel;
@@ -116,13 +117,13 @@ class OrderController
             }
         }
 
-        $errors = [];
-        if ($tableId <= 0) {
-            $errors['table_id'] = 'Sélectionnez une table.';
-        }
-        if ($lines === []) {
-            $errors['lines'] = 'Ajoutez au moins un plat à la commande.';
-        }
+        $errors = CommandeModel::valider([
+            'table_id'    => $tableId,
+            'customer_id' => $customerId,
+            'user_id'     => (int) $currentUser['id'],
+            'notes'       => $notes,
+            'lines'       => $lines,
+        ]);
 
         if ($errors !== []) {
             render_page('orders/form.php', [
@@ -201,8 +202,14 @@ class OrderController
             }
         }
 
-        if ($tableId <= 0 || $lines === []) {
-            $_SESSION['flash_error'] = 'Veuillez sélectionner une table et au moins un plat.';
+        $errors = CommandeModel::valider([
+            'table_id'    => $tableId,
+            'customer_id' => $customerId,
+            'notes'       => $notes,
+            'lines'       => $lines,
+        ]);
+        if ($errors !== []) {
+            $_SESSION['flash_error'] = implode(' ', array_values($errors));
             $this->app->redirect('/orders/' . $id . '/edit');
             return;
         }
