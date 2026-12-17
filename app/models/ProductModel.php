@@ -51,6 +51,8 @@ class ProductModel
             $where[] = "p.is_available = 1 AND p.stock_qty > 0";
         } elseif ($availability === 'unavailable') {
             $where[] = "(p.is_available = 0 OR p.stock_qty <= 0)";
+        } elseif ($availability === 'low') {
+            $where[] = "p.is_available = 1 AND p.stock_qty <= 5";
         }
 
         $orderBy = match ($sort) {

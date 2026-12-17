@@ -46,3 +46,18 @@ Application web de gestion de gargote (salle, cuisine, carte des plats, tables, 
 ## Mode de vérification des e-mails
 
 En environnement local sans serveur SMTP, les liens sont simulés. L'application les place dans la session et les affiche dans les pages de profil ou de mot de passe oublié. Pour un déploiement réel, remplacer cette génération simulée par un service SMTP ou une API d'e-mail sans modifier les routes de validation.
+
+## Fonctionnalités confort et robustesse niveau 3 — partie 2
+
+- Corbeille administrateur pour les plats, clients et commandes : restauration, suppression définitive réservée à l'administrateur et journalisation.
+- Restauration indépendante des éléments ; les commandes ou produits liés ne sont pas restaurés automatiquement.
+- Alertes calculées côté SQLite : stock inférieur ou égal à 5 portions, commandes actives depuis plus de 45 minutes.
+- Préférences personnelles persistantes : langue française ou malgache et activation des notifications.
+- Détection hors ligne dans l'interface, conservation des champs saisis et bouton Réessayer.
+- Jeton de soumission côté session pour empêcher la création en double lors d'une répétition de l'envoi d'une commande.
+
+## Limites connues
+
+- La purge automatique de la corbeille n'est pas activée : les éléments restent disponibles jusqu'à une décision explicite de l'administrateur.
+- Les alertes sont recalculées lors de l'affichage du tableau de bord.
+- Les traductions couvrent l'organisation générale de l'interface ; les libellés métier peuvent encore être présents en français.

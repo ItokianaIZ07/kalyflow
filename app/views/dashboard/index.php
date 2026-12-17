@@ -20,6 +20,29 @@ $catTotal = max($catTotal, 1.0);
         <h1>Tableau de bord</h1>
         <p class="subtitle">Indicateurs du jour, suivi des tables et évolution du chiffre d'affaires.</p>
     </div>
+
+    <div class="dashboard-alerts" aria-label="Alertes opérationnelles">
+        <?php if ((int) ($stats['low_stock_count'] ?? 0) > 0): ?>
+            <a class="alert-card alert-warning" href="/menu?availability=low">
+                <?= ui_icon('box', 'icon-lg') ?>
+                <div>
+                    <strong><?= (int) $stats['low_stock_count'] ?> produit(s) en stock bas</strong>
+                    <span>Seuil fixé à 5 portions ou moins.</span>
+                </div>
+                <span aria-hidden="true">Voir la liste →</span>
+            </a>
+        <?php endif; ?>
+        <?php if ((int) ($stats['overdue_orders'] ?? 0) > 0): ?>
+            <a class="alert-card alert-danger" href="/orders?late=1">
+                <?= ui_icon('clock', 'icon-lg') ?>
+                <div>
+                    <strong><?= (int) $stats['overdue_orders'] ?> commande(s) en retard</strong>
+                    <span>Commande active depuis plus de 45 minutes.</span>
+                </div>
+                <span aria-hidden="true">Voir la liste →</span>
+            </a>
+        <?php endif; ?>
+    </div>
     <form method="get" action="/dashboard" class="dashboard-period-filter">
         <label for="days">Période</label>
         <select id="days" name="days" class="select" data-autosubmit>

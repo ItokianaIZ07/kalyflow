@@ -55,6 +55,7 @@ class AuthController
             } else {
                 session_regenerate_id(true);
                 $_SESSION['user'] = $user;
+                $_SESSION['preferences'] = (new UserModel($this->db))->getPreferences((int) $user['id']);
                 (new AuditLogModel($this->db))->log((int) $user['id'], 'LOGIN', 'user', (int) $user['id'], 'Connexion réussie');
                 $redirectUrl = IntendedActionService::consumeRedirectUrl('/dashboard');
                 $this->app->redirect($redirectUrl);
@@ -139,6 +140,7 @@ class AuthController
         if ($createdUser) {
             session_regenerate_id(true);
             $_SESSION['user'] = $createdUser;
+            $_SESSION['preferences'] = (new UserModel($this->db))->getPreferences($userId);
             $verificationToken = $model->createEmailVerificationToken($userId);
             if ($verificationToken !== null) {
                 $_SESSION['demo_email_verification_link'] = '/verify-email?token=' . urlencode($verificationToken);

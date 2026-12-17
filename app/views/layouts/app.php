@@ -3,9 +3,11 @@ require_once __DIR__ . '/../partials/helpers.php';
 
 $cspNonce = $cspNonce ?? (\Flight::app()->get('csp_nonce') ?? '');
 $currentUser = ui_user($currentUser ?? null);
+$locale = $_SESSION['preferences']['language'] ?? 'fr';
+$locale = in_array($locale, ['fr', 'mg'], true) ? $locale : 'fr';
 ?>
 <!doctype html>
-<html lang="fr">
+<html lang="<?= $locale === 'mg' ? 'mg' : 'fr' ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,6 +26,10 @@ $currentUser = ui_user($currentUser ?? null);
         <?php require __DIR__ . '/../partials/navbar.php'; ?>
         <main class="page-wrap" id="main">
             <?php require __DIR__ . '/../partials/flash.php'; ?>
+                    <div id="connection-banner" class="connection-banner" role="status" aria-live="polite" hidden>
+                        <span id="connection-message">Connexion interrompue. Vos données restent dans le formulaire.</span>
+                        <button type="button" class="btn btn-secondary btn-sm" id="retry-connection">Réessayer</button>
+                    </div>
             <?= $content ?? '' ?>
         </main>
         <?php require __DIR__ . '/../partials/footer.php'; ?>

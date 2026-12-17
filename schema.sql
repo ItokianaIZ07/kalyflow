@@ -5,6 +5,7 @@
 PRAGMA foreign_keys = OFF;
 
 DROP TABLE IF EXISTS audit_logs;
+DROP TABLE IF EXISTS user_preferences;
 DROP TABLE IF EXISTS order_status_history;
 DROP TABLE IF EXISTS order_lines;
 DROP TABLE IF EXISTS orders;
@@ -47,6 +48,15 @@ CREATE TABLE users (
     pending_email_expires_at DATETIME NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_role) REFERENCES roles(id)
+);
+
+-- 2b. Préférences personnelles
+CREATE TABLE user_preferences (
+    user_id INTEGER PRIMARY KEY,
+    language TEXT NOT NULL DEFAULT 'fr' CHECK (language IN ('fr', 'mg')),
+    notifications INTEGER NOT NULL DEFAULT 1,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
 -- 3. Clients de la gargote

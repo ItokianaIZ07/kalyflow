@@ -30,8 +30,9 @@ class OrderController
         $date = trim((string) ($_GET['date'] ?? ''));
         $sort = trim((string) ($_GET['sort'] ?? 'recent'));
         $page = max(1, (int) ($_GET['page'] ?? 1));
+        $late = isset($_GET['late']) && $_GET['late'] === '1';
 
-        $result = (new OrderModel($this->db))->paginate($search, $status, $tableId, $date, $sort, $page, 12);
+        $result = (new OrderModel($this->db))->paginate($search, $status, $tableId, $date, $sort, $page, 12, $late);
         $tables = (new TableModel($this->db))->allWithActiveOrders();
 
         render_page('orders/index.php', [
@@ -67,6 +68,9 @@ class OrderController
 
     public function createForm(array $currentUser): void
     {
+        if (empty($_SESSION['order_submission_token'])) {
+            $_SESSION['order_submission_token'] = bin2hex(random_bytes(16));
+        }
         $preTableId = (int) ($_GET['table_id'] ?? 0);
         $preProductId = (int) ($_GET['product_id'] ?? 0);
         $preQty = max(1, (int) ($_GET['qty'] ?? 1));
@@ -87,6 +91,7 @@ class OrderController
                 'customer_id' => $preCustomerId,
                 'notes'       => '',
                 'lines'       => $initialLines,
+                'submission_token' => $_SESSION['order_submission_token'],
             ],
             'tables'      => (new TableModel($this->db))->allWithActiveOrders(),
             'customers'   => (new CustomerModel($this->db))->allActive(),
@@ -97,6 +102,18 @@ class OrderController
 
     public function store(array $currentUser): void
     {
+        $submissionToken = (string) ($_POST['submission_token'] ?? '');
+        $expectedToken = (string) ($_SESSION['order_submission_token'] ?? '');
+        if ($submissionToken === '' || !hash_equals($expectedToken, $submissionToken)) {
+            $knownOrderId = (int) ($_SESSION['order_submission_order_ids'][$submissionToken] ?? 0);
+            if ($knownOrderId > 0) {
+                $this->app->redirect('/orders/' . $knownOrderId);
+            } else {
+                $_SESSION['flash_error'] = 'Cette soumission a déjà été traitée.';
+                $this->app->redirect('/orders');
+            }
+            return;
+        }
         $tableId = (int) ($_POST['table_id'] ?? 0);
         $customerId = isset($_POST['customer_id']) && $_POST['customer_id'] !== '' ? (int) $_POST['customer_id'] : null;
         $notes = trim((string) ($_POST['notes'] ?? ''));
@@ -134,6 +151,7 @@ class OrderController
                     'customer_id' => $customerId,
                     'notes'       => $notes,
                     'lines'       => $lines ?: [['product_id' => 0, 'quantity' => 1, 'prep_note' => '']],
+                    'submission_token' => $submissionToken,
                 ],
                 'tables'      => (new TableModel($this->db))->allWithActiveOrders(),
                 'customers'   => (new CustomerModel($this->db))->allActive(),
@@ -149,6 +167,9 @@ class OrderController
             $this->app->redirect('/orders/create');
             return;
         }
+
+        $_SESSION['order_submission_order_ids'][$submissionToken] = $orderId;
+        $_SESSION['order_submission_token'] = bin2hex(random_bytes(16));
 
         (new AuditLogModel($this->db))->log((int) $currentUser['id'], 'CREATE_ORDER', 'order', $orderId, "Commande créée sur table #{$tableId}");
         $_SESSION['flash_success'] = 'Commande enregistrée et envoyée en cuisine.';

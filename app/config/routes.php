@@ -126,6 +126,11 @@ $router->group('', function (Router $router) use ($app) {
         (new ProfileController($app, $db))->updatePassword($user);
     });
 
+    $router->post('/profile/preferences', function () use ($app, $db) {
+        $user = AuthGuard::requireAuth($db);
+        (new ProfileController($app, $db))->updatePreferences($user);
+    });
+
     // =========================================================================
     // Commandes (Utilisateur, Gestionnaire, Administrateur)
     // =========================================================================
