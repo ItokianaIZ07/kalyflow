@@ -36,6 +36,8 @@ CREATE TABLE users (
     is_active INTEGER NOT NULL DEFAULT 1,
     reset_token TEXT NULL,
     reset_expires_at DATETIME NULL,
+    reset_request_count INTEGER NOT NULL DEFAULT 0,
+    reset_requested_at DATETIME NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_role) REFERENCES roles(id)
 );

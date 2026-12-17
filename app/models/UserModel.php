@@ -233,16 +233,43 @@ class UserModel
 
     public function createPasswordResetToken(string $email): ?string
     {
-        $stmt = $this->db->prepare("SELECT id FROM " . TableNames::USER . " WHERE email = :email AND is_active = 1 LIMIT 1");
+        $stmt = $this->db->prepare(
+            "SELECT id, reset_request_count, reset_requested_at
+             FROM " . TableNames::USER . "
+             WHERE email = :email AND is_active = 1 LIMIT 1"
+        );
         $stmt->execute([':email' => trim($email)]);
-        $id = $stmt->fetchColumn();
-        if ($id === false) {
+        $user = $stmt->fetch();
+        if (!$user) {
             return null;
         }
+
+        $now = time();
+        $windowStart = strtotime((string) ($user['reset_requested_at'] ?? ''));
+        $count = (int) ($user['reset_request_count'] ?? 0);
+        if ($windowStart === false || $now - $windowStart >= 900) {
+            $count = 0;
+            $windowStart = $now;
+        }
+        if ($count >= 5) {
+            return null;
+        }
+
         $token = bin2hex(random_bytes(32));
         $expires = date('Y-m-d H:i:s', time() + 3600);
-        $upd = $this->db->prepare("UPDATE " . TableNames::USER . " SET reset_token = :token, reset_expires_at = :exp WHERE id = :id");
-        $upd->execute([':token' => $token, ':exp' => $expires, ':id' => (int) $id]);
+        $upd = $this->db->prepare(
+            "UPDATE " . TableNames::USER . "
+             SET reset_token = :token, reset_expires_at = :exp,
+                 reset_request_count = :count, reset_requested_at = :window_start
+             WHERE id = :id"
+        );
+        $upd->execute([
+            ':token'        => hash('sha256', $token),
+            ':exp'          => $expires,
+            ':count'        => $count + 1,
+            ':window_start' => date('Y-m-d H:i:s', $windowStart),
+            ':id'           => (int) $user['id'],
+        ]);
         return $token;
     }
 
@@ -252,7 +279,7 @@ class UserModel
             "SELECT id, email, first_name, last_name FROM " . TableNames::USER . "
              WHERE reset_token = :token AND reset_expires_at >= :now AND is_active = 1 LIMIT 1"
         );
-        $stmt->execute([':token' => $token, ':now' => date('Y-m-d H:i:s')]);
+        $stmt->execute([':token' => hash('sha256', $token), ':now' => date('Y-m-d H:i:s')]);
         $row = $stmt->fetch();
         return $row ?: null;
     }
